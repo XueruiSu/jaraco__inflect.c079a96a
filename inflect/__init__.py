@@ -2500,9 +2500,7 @@ class engine:
         ...
         typeguard.TypeCheckError:...is not an instance of inflect.Word
         """
-        norms = self.plural_noun, self.plural_verb, self.plural_adj
-        results = (self._plequal(word1, word2, norm) for norm in norms)
-        return next(filter(None, results), False)
+        return self._plequal(word1, word2, self.plural)
 
     @typechecked
     def compare_nouns(self, word1: Word, word2: Word) -> Union[str, bool]:
