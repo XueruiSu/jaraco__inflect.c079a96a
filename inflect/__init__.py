@@ -2354,7 +2354,7 @@ class engine:
             word_options = inflected.split("|")
             # When two parts of a noun need to be pluralized
             if len(word_options[0].split(" ")) == len(word_options[1].split(" ")):
-                result = inflected.split("|")[self.classical_dict["all"]].split(" ")
+                result = inflected.split(" ")[self.classical_dict["all"]].split("|")
             # When only the last part of the noun needs to be pluralized
             else:
                 result = inflected.split(" ")
@@ -2374,7 +2374,7 @@ class engine:
                 continue
             if word.capitalize() == word:
                 result[index] = result[index].capitalize()
-            if word == word.upper():
+            if word == word.upper() and len(word) > 1:
                 result[index] = result[index].upper()
         return " ".join(result)
 
