@@ -3564,26 +3564,23 @@ class engine:
     )
 
     def _indef_article(self, word: str, count: Union[int, str, Any]) -> str:
-        mycount = self.get_count(count)
-
-        if mycount != 1:
+        """
+        Return the indefinite article (a or an) followed by word,
+        or count followed by word if count is not 1.
+        """
+        # Check if count represents "one"
+        if str(count).lower() not in pl_count_one:
+            # If count is not "one", return count + space + word
             return f"{count} {word}"
-
-        # HANDLE USER-DEFINED VARIANTS
-
-        value = self.ud_match(word, self.A_a_user_defined)
-        if value is not None:
-            return f"{value} {word}"
-
-        matches = (
-            f'{article} {word}'
-            for regexen, article in self._indef_article_cases
-            if regexen.search(word)
-        )
-
-        # OTHERWISE, GUESS "a"
-        fallback = f'a {word}'
-        return next(matches, fallback)
+    
+        # Determine whether to use "a" or "an" based on the word
+        # Check against each pattern in _indef_article_cases
+        for pattern, article in self._indef_article_cases:
+            if pattern.search(word):
+                return f"{article} {word}"
+    
+        # Default case (should not normally reach here given comprehensive patterns)
+        return f"a {word}"
 
     # 2. TRANSLATE ZERO-QUANTIFIED $word TO "no plural($word)"
 
