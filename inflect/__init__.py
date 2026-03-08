@@ -3588,7 +3588,7 @@ class engine:
     # 2. TRANSLATE ZERO-QUANTIFIED $word TO "no plural($word)"
 
     @typechecked
-    def no(self, text: Word, count: Optional[Union[int, str]] = None) -> str:
+    def no(self, text: Word, count: Optional[Union[int, str]]=None) ->str:
         """
         If count is 0, no, zero or nil, return 'no' followed by the plural
         of text.
@@ -3604,24 +3604,29 @@ class engine:
         Whitespace at the start and end is preserved.
 
         """
+        pre, word, post = self.partition_word(text)
+        if not word:
+            return text
+    
+        # Get count value, using persistent count if not provided
         if count is None and self.persistent_count is not None:
             count = self.persistent_count
-
-        if count is None:
-            count = 0
-        mo = PARTITION_WORD.search(text)
-        if mo:
-            pre = mo.group(1)
-            word = mo.group(2)
-            post = mo.group(3)
-        else:
-            pre = ""
-            word = ""
-            post = ""
-
-        if str(count).lower() in pl_count_zero:
-            count = 'no'
-        return f"{pre}{count} {self.plural(word, count)}{post}"
+    
+        # Convert count to string for comparison
+        count_str = str(count).lower() if count is not None else ""
+    
+        # If count is zero-like, return "no" + plural
+        if count_str in pl_count_zero:
+            plural = self.postprocess(word, self._plnoun(word, 2))
+            return f"{pre}no {plural}{post}"
+    
+        # If count is one-like, return count + singular (original text)
+        if count_str in pl_count_one:
+            return f"{pre}{count} {word}{post}"
+    
+        # Otherwise return count + plural
+        plural = self.postprocess(word, self._plnoun(word, 2))
+        return f"{pre}{count} {plural}{post}"
 
     # PARTICIPLES
 
