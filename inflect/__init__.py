@@ -2553,12 +2553,8 @@ class engine:
         return self._plequal(word1, word2, self.plural_adj)
 
     @typechecked
-    def singular_noun(
-        self,
-        text: Word,
-        count: Optional[Union[int, str, Any]] = None,
-        gender: Optional[str] = None,
-    ) -> Union[str, Literal[False]]:
+    def singular_noun(self, text: Word, count: Optional[Union[int, str, Any]]=
+        None, gender: Optional[str]=None) ->Union[str, Literal[False]]:
         """
         Return the singular of text, where text is a plural noun.
 
@@ -2588,11 +2584,25 @@ class engine:
         pre, word, post = self.partition_word(text)
         if not word:
             return text
-        sing = self._sinoun(word, count=count, gender=gender)
-        if sing is not False:
-            plural = self.postprocess(word, sing)
-            return f"{pre}{plural}{post}"
-        return False
+    
+        # Get the count value (None or specific values map to 1, others to 2)
+        count_value = self.get_count(count)
+    
+        # If count is not 1 (i.e., it's 2 or ""), return text unchanged
+        if count_value != 1:
+            return text
+    
+        # Try to get the singular form
+        singular = self._sinoun(word, count_value, gender)
+    
+        # If _sinoun returns False, the word is already singular
+        if singular is False:
+            return False
+    
+        # Apply postprocessing to handle capitalization
+        result = self.postprocess(word, singular)
+    
+        return f"{pre}{result}{post}"
 
     def _plequal(self, word1: str, word2: str, pl) -> Union[str, bool]:
         classval = self.classical_dict.copy()
