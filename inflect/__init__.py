@@ -3507,7 +3507,7 @@ class engine:
     # ADJECTIVES
 
     @typechecked
-    def a(self, text: Word, count: Optional[Union[int, str, Any]] = 1) -> str:
+    def a(self, text: Word, count: Optional[Union[int, str, Any]]=1) ->str:
         """
         Return the appropriate indefinite article followed by text.
 
@@ -3519,16 +3519,10 @@ class engine:
         Whitespace at the start and end is preserved.
 
         """
-        mo = INDEFINITE_ARTICLE_TEST.search(text)
-        if mo:
-            word = mo.group(2)
-            if not word:
-                return text
-            pre = mo.group(1)
-            post = mo.group(3)
-            result = self._indef_article(word, count)
-            return f"{pre}{result}{post}"
-        return ""
+        pre, word, post = self.partition_word(text)
+        if not word:
+            return text
+        return f"{pre}{self._indef_article(word, count)}{post}"
 
     an = a
 
