@@ -2276,35 +2276,45 @@ class engine:
         # ex: p.inflect("I plural(see)") instead of p.inflect("I plural('see')")
         raise NameError(f"name '{obj.id}' is not defined")
 
-    def _string_to_substitute(
-        self, mo: Match, methods_dict: Dict[str, Callable]
-    ) -> str:
+    def _string_to_substitute(self, mo: Match, methods_dict: Dict[str, Callable]
+        ) ->str:
         """
         Return the string to be substituted for the match.
         """
-        matched_text, f_name = mo.groups()
-        # matched_text is the complete match string. e.g. plural_noun(cat)
-        # f_name is the function name. e.g. plural_noun
-
-        # Return matched_text if function name is not in methods_dict
-        if f_name not in methods_dict:
-            return matched_text
-
-        # Parse the matched text
-        a_tree = ast.parse(matched_text)
-
-        # get the args and kwargs from ast objects
-        args_list = [
-            self._get_value_from_ast(a)
-            for a in a_tree.body[0].value.args  # type: ignore[attr-defined]
-        ]
-        kwargs_list = {
-            kw.arg: self._get_value_from_ast(kw.value)
-            for kw in a_tree.body[0].value.keywords  # type: ignore[attr-defined]
-        }
-
-        # Call the corresponding function
-        return methods_dict[f_name](*args_list, **kwargs_list)
+        function_call = mo.group(1)
+        function_name = mo.group(2)
+    
+        # Check if the function exists in our methods dictionary
+        if function_name not in methods_dict:
+            # If not a recognized method, return the original string unchanged
+            return function_call
+    
+        # Parse the function call using AST
+        try:
+            # Parse the function call as an expression
+            parsed = ast.parse(function_call, mode='eval')
+        
+            # The body should be a Call node
+            if not isinstance(parsed.body, ast.Call):
+                return function_call
+        
+            call_node = parsed.body
+        
+            # Extract positional arguments
+            args = [self._get_value_from_ast(arg) for arg in call_node.args]
+        
+            # Extract keyword arguments
+            kwargs = {kw.arg: self._get_value_from_ast(kw.value) for kw in call_node.keywords}
+        
+            # Get the method and call it
+            method = methods_dict[function_name]
+            result = method(*args, **kwargs)
+        
+            return str(result)
+        
+        except (SyntaxError, ValueError, NameError, AttributeError):
+            # If parsing fails, return the original string
+            return function_call
 
     # 0. PERFORM GENERAL INFLECTIONS IN A STRING
 
