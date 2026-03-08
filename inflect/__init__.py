@@ -2621,37 +2621,18 @@ class engine:
         return bool(re.search(pattern, pair))
 
     def _pl_check_plurals_N(self, word1: str, word2: str) -> bool:
-        stem_endings = (
-            (pl_sb_C_a_ata, "as", "ata"),
-            (pl_sb_C_is_ides, "is", "ides"),
-            (pl_sb_C_a_ae, "s", "e"),
-            (pl_sb_C_en_ina, "ens", "ina"),
-            (pl_sb_C_um_a, "ums", "a"),
-            (pl_sb_C_us_i, "uses", "i"),
-            (pl_sb_C_on_a, "ons", "a"),
-            (pl_sb_C_o_i_stems, "os", "i"),
-            (pl_sb_C_ex_ices, "exes", "ices"),
-            (pl_sb_C_ix_ices, "ixes", "ices"),
-            (pl_sb_C_i, "s", "i"),
-            (pl_sb_C_im, "s", "im"),
-            (".*eau", "s", "x"),
-            (".*ieu", "s", "x"),
-            (".*tri", "xes", "ces"),
-            (".{2,}[yia]n", "xes", "ges"),
-        )
-
-        words = map(Words, (word1, word2))
-        pair = "|".join(word.last for word in words)
-
-        return (
-            pair in pl_sb_irregular_s.values()
-            or pair in pl_sb_irregular.values()
-            or pair in pl_sb_irregular_caps.values()
-            or any(
-                self._pl_reg_plurals(pair, stems, end1, end2)
-                for stems, end1, end2 in stem_endings
-            )
-        )
+        """Check if word1 and word2 are different plural forms of the same noun."""
+        # Try to get the singular form of both words
+        singular1 = self._sinoun(word1)
+        singular2 = self._sinoun(word2)
+    
+        # If both successfully converted to singular, check if they're the same
+        if singular1 and singular2 and singular1 != False and singular2 != False:
+            # Compare the singular forms (case-insensitive)
+            if isinstance(singular1, str) and isinstance(singular2, str):
+                return singular1.lower() == singular2.lower()
+    
+        return False
 
     def _pl_check_plurals_adj(self, word1: str, word2: str) -> bool:
         word1a = word1[: word1.rfind("'")] if word1.endswith(("'s", "'")) else ""
