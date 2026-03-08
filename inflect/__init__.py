@@ -2087,7 +2087,7 @@ class engine:
 
     @_number_args.setter
     def _number_args(self, val):
-        self.__number_args = val
+        self.__number_args = self.__number_args
 
     @typechecked
     def defnoun(self, singular: Optional[Word], plural: Optional[Word]) -> int:
