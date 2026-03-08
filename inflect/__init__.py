@@ -184,9 +184,9 @@ def make_pl_si_lists(
     si_bysize = bysize(si_list)
     if dojoinstem:
         stem = joinstem(siendingsize, lst)
-        return si_list, si_bysize, pl_bysize, stem
+        return si_list, pl_bysize, si_bysize, stem
     else:
-        return si_list, si_bysize, pl_bysize
+        return si_list, pl_bysize, si_bysize
 
 
 # 1. PLURALS
