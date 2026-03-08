@@ -2323,7 +2323,6 @@ class engine:
         """
         save_persistent_count = self.persistent_count
 
-        # Dictionary of allowed methods
         methods_dict: Dict[str, Callable] = {
             "plural": self.plural,
             "plural_adj": self.plural_adj,
@@ -2331,7 +2330,7 @@ class engine:
             "plural_verb": self.plural_verb,
             "singular_noun": self.singular_noun,
             "a": self.a,
-            "an": self.a,
+            "an": self.an,
             "no": self.no,
             "ordinal": self.ordinal,
             "number_to_words": self.number_to_words,
@@ -2339,11 +2338,9 @@ class engine:
             "num": self.num,
         }
 
-        # Regular expression to find Python's function call syntax
         output = FUNCTION_CALL.sub(
             lambda mo: self._string_to_substitute(mo, methods_dict), text
         )
-        self.persistent_count = save_persistent_count
         return output
 
     # ## PLURAL SUBROUTINES
