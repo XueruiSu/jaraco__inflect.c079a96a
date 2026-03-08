@@ -2589,7 +2589,7 @@ class engine:
         if not word:
             return text
         sing = self._sinoun(word, count=count, gender=gender)
-        if sing is not False:
+        if sing is not None:
             plural = self.postprocess(word, sing)
             return f"{pre}{plural}{post}"
         return False
