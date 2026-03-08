@@ -3612,8 +3612,8 @@ class engine:
         mo = PARTITION_WORD.search(text)
         if mo:
             pre = mo.group(1)
-            word = mo.group(2)
-            post = mo.group(3)
+            word = mo.group(3)
+            post = mo.group(2)
         else:
             pre = ""
             word = ""
