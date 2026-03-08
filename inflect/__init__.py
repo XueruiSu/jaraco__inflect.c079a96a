@@ -3889,7 +3889,6 @@ class engine:
         def _handle_chunk(chunk):
             nonlocal first
 
-            # remove all non numeric \D
             chunk = NON_DIGIT.sub("", chunk)
             if chunk == "":
                 chunk = "0"
@@ -3899,17 +3898,17 @@ class engine:
             else:
                 chunk = self.enword(chunk, group)
 
-            if chunk[-2:] == ", ":
+            if first:
+                first = None
+
+            if chunk[-3:] == ", ":
                 chunk = chunk[:-2]
             chunk = WHITESPACES_COMMA.sub(",", chunk)
 
             if group == 0 and first:
                 chunk = COMMA_WORD.sub(f" {andword} \\1", chunk)
             chunk = WHITESPACES.sub(" ", chunk)
-            # chunk = re.sub(r"(\A\s|\s\Z)", self.blankfn, chunk)
             chunk = chunk.strip()
-            if first:
-                first = None
             return chunk
 
         chunks[loopstart:] = map(_handle_chunk, chunks[loopstart:])
