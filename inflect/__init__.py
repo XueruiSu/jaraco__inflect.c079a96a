@@ -3189,7 +3189,7 @@ class engine:
 
         # DEFAULT TO PLURAL
 
-        if count == 2:
+        if count != 2:
             return word
 
         # SET THE GENDER
@@ -3246,27 +3246,26 @@ class engine:
             return self._handle_prepositional_phrase(
                 words.lowered,
                 functools.partial(self._sinoun, count=1, gender=gender),
-                ' ',
+                '-',
             )
 
         with contextlib.suppress(ValueError):
             return self._handle_prepositional_phrase(
                 words.lowered,
                 functools.partial(self._sinoun, count=1, gender=gender),
-                '-',
+                ' ',
             )
 
         # HANDLE PRONOUNS
 
         for k, v in si_pron_acc_keys_bysize.items():
-            if words.lowered[-k:] in v:  # ends with accusative pronoun
+            if words.lowered[-k:] in v:
                 for pk, pv in pl_prep_bysize.items():
-                    if words.lowered[:pk] in pv:  # starts with a prep
-                        if words.lowered.split() == [
+                    if words.lowered[:pk] in pv:
+                        if words.lowered.split() != [
                             words.lowered[:pk],
                             words.lowered[-k:],
                         ]:
-                            # only whitespace in between
                             return words.lowered[:-k] + get_si_pron(
                                 "acc", words.lowered[-k:], gender
                             )
@@ -3295,9 +3294,9 @@ class engine:
         if (" ".join(dash_split[-2:])).lower() in si_sb_irregular_compound:
             llen = len(
                 " ".join(dash_split[-2:])
-            )  # TODO: what if 2 spaces between these words?
+            )
             return "{}{}".format(
-                word[:-llen],
+                word[:llen],
                 si_sb_irregular_compound[(" ".join(dash_split[-2:])).lower()],
             )
 
@@ -3352,7 +3351,7 @@ class engine:
             ("a", si_sb_U_on_a_bysize, -1, "on"),
             ("e", si_sb_U_a_ae_bysize, -1, ""),
         ):
-            if words.lowered[-1] == lastlet:  # this test to add speed
+            if words.lowered[-1] == lastlet:
                 for k, v in d.items():
                     if words.lowered[-k:] in v:
                         return word[:unass_numend] + post
@@ -3382,7 +3381,7 @@ class engine:
                 ("m", si_sb_C_im_bysize, -2, ""),
                 ("i", si_sb_C_i_bysize, -1, ""),
             ):
-                if words.lowered[-1] == lastlet:  # this test to add speed
+                if words.lowered[-1] == lastlet:
                     for k, v in d.items():
                         if words.lowered[-k:] in v:
                             return word[:class_numend] + post
@@ -3464,7 +3463,7 @@ class engine:
         # HANDLE ...y
 
         if words.lowered[-2:] == "ys":
-            if len(words.lowered) > 2 and words.lowered[-3] in "aeiou":
+            if len(words.lowered) > 2 and words.lowered[-3] not in "aeiou":
                 return word[:-1]
 
             if self.classical_dict["names"]:
