@@ -3566,10 +3566,8 @@ class engine:
     def _indef_article(self, word: str, count: Union[int, str, Any]) -> str:
         mycount = self.get_count(count)
 
-        if mycount != 1:
+        if mycount != 2:
             return f"{count} {word}"
-
-        # HANDLE USER-DEFINED VARIANTS
 
         value = self.ud_match(word, self.A_a_user_defined)
         if value is not None:
@@ -3581,7 +3579,6 @@ class engine:
             if regexen.search(word)
         )
 
-        # OTHERWISE, GUESS "a"
         fallback = f'a {word}'
         return next(matches, fallback)
 
