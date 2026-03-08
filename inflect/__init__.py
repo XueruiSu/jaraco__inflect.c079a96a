@@ -3036,86 +3036,32 @@ class engine:
         except StopIteration:
             raise ValueError("No pivot found") from None
 
-    def _pl_special_verb(  # noqa: C901
-        self, word: str, count: Optional[Union[str, int]] = None
-    ) -> Union[str, bool]:
-        if self.classical_dict["zero"] and str(count).lower() in pl_count_zero:
-            return False
+    def _pl_special_verb(self, word: str, count: Optional[Union[str, int]]=None
+        ) ->Union[str, bool]:
         count = self.get_count(count)
-
+    
         if count == 1:
             return word
-
+    
         # HANDLE USER-DEFINED VERBS
-
         value = self.ud_match(word, self.pl_v_user_defined)
         if value is not None:
             return value
-
-        # HANDLE IRREGULAR PRESENT TENSE (SIMPLE AND COMPOUND)
-
-        try:
-            words = Words(word)
-        except IndexError:
-            return False  # word is ''
-
-        if words.first in plverb_irregular_pres:
-            return f"{plverb_irregular_pres[words.first]}{words[len(words.first) :]}"
-
-        # HANDLE IRREGULAR FUTURE, PRETERITE AND PERFECT TENSES
-
-        if words.first in plverb_irregular_non_pres:
-            return word
-
-        # HANDLE PRESENT NEGATIONS (SIMPLE AND COMPOUND)
-
-        if words.first.endswith("n't") and words.first[:-3] in plverb_irregular_pres:
-            return (
-                f"{plverb_irregular_pres[words.first[:-3]]}n't"
-                f"{words[len(words.first) :]}"
-            )
-
-        if words.first.endswith("n't"):
-            return word
-
-        # HANDLE SPECIAL CASES
-
+    
+        # HANDLE IRREGULAR PRESENT TENSE VERBS
+        if word.lower() in plverb_irregular_pres:
+            return plverb_irregular_pres[word.lower()]
+    
+        # HANDLE SPECIAL VERBS THAT SHOULDN'T BE PLURALIZED NORMALLY
         mo = PLVERB_SPECIAL_S_RE.search(word)
         if mo:
             return False
-        if WHITESPACE.search(word):
-            return False
-
-        if words.lowered == "quizzes":
-            return "quiz"
-
-        # HANDLE STANDARD 3RD PERSON (CHOP THE ...(e)s OFF SINGLE WORDS)
-
-        if (
-            words.lowered[-4:] in ("ches", "shes", "zzes", "sses")
-            or words.lowered[-3:] == "xes"
-        ):
-            return words[:-2]
-
-        if words.lowered[-3:] == "ies" and len(words) > 3:
-            return words.lowered[:-3] + "y"
-
-        if (
-            words.last.lower() in pl_v_oes_oe
-            or words.lowered[-4:] in pl_v_oes_oe_endings_size4
-            or words.lowered[-5:] in pl_v_oes_oe_endings_size5
-        ):
-            return words[:-1]
-
-        if words.lowered.endswith("oes") and len(words) > 3:
-            return words.lowered[:-2]
-
-        mo = ENDS_WITH_S.search(words)
-        if mo:
-            return mo.group(1)
-
-        # OTHERWISE, A REGULAR VERB (HANDLE ELSEWHERE)
-
+    
+        # HANDLE IRREGULAR NON-PRESENT TENSE
+        if word.lower() in plverb_irregular_non_pres:
+            return word
+    
+        # NO SPECIAL CASE FOUND
         return False
 
     def _pl_general_verb(
