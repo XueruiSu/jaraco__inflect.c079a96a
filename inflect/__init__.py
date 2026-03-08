@@ -2176,15 +2176,26 @@ class engine:
 
     @typechecked
     def ud_match(self, word: Word, wordlist: Sequence[Optional[Word]]) -> Optional[str]:
-        for i in range(len(wordlist) - 2, -2, -2):  # backwards through even elements
-            mo = re.search(rf"^{wordlist[i]}$", word, re.IGNORECASE)
-            if mo:
-                if wordlist[i + 1] is None:
-                    return None
-                pl = DOLLAR_DIGITS.sub(
-                    r"\\1", cast(Word, wordlist[i + 1])
-                )  # change $n to \n for expand
-                return mo.expand(pl)
+        """
+        Check if word matches any pattern in wordlist.
+    
+        wordlist contains alternating patterns and replacements.
+        Returns the replacement if a pattern matches, None otherwise.
+        """
+        for i in range(0, len(wordlist), 2):
+            pattern = wordlist[i]
+            if pattern is None:
+                continue
+            if i + 1 >= len(wordlist):
+                break
+            replacement = wordlist[i + 1]
+            if replacement is None:
+                continue
+            try:
+                if re.search(f"^{pattern}$", word, re.IGNORECASE):
+                    return replacement
+            except re.error:
+                continue
         return None
 
     def classical(self, **kwargs) -> None:
