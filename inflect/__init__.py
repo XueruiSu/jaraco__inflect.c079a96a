@@ -3952,15 +3952,9 @@ class engine:
             yield f" {nc}"
 
     @typechecked
-    def join(
-        self,
-        words: Optional[Sequence[Word]],
-        sep: Optional[str] = None,
-        sep_spaced: bool = True,
-        final_sep: Optional[str] = None,
-        conj: str = "and",
-        conj_spaced: bool = True,
-    ) -> str:
+    def join(self, words: Optional[Sequence[Word]], sep: Optional[str]=None,
+        sep_spaced: bool=True, final_sep: Optional[str]=None, conj: str='and',
+        conj_spaced: bool=True) ->str:
         """
         Join words into a list.
 
@@ -3973,31 +3967,46 @@ class engine:
         conj_spaced: boolean. Should conj have spaces around it
 
         """
+        # Handle None or empty list
         if not words:
-            return ""
-        if len(words) == 1:
-            return words[0]
-
-        if conj_spaced:
-            if conj == "":
-                conj = " "
-            else:
-                conj = f" {conj} "
-
-        if len(words) == 2:
-            return f"{words[0]}{conj}{words[1]}"
-
+            return ''
+    
+        # Convert to list for easier handling
+        word_list = list(words)
+    
+        # Handle single word
+        if len(word_list) == 1:
+            return word_list[0]
+    
+        # Determine default separators based on whether ',' appears in any word
+        has_comma = any(',' in word for word in word_list)
+        default_sep = ';' if has_comma else ','
+    
+        # Set sep and final_sep if not provided
         if sep is None:
-            if "," in "".join(words):
-                sep = ";"
-            else:
-                sep = ","
+            sep = default_sep
         if final_sep is None:
-            final_sep = sep
-
-        final_sep = f"{final_sep}{conj}"
-
-        if sep_spaced:
-            sep += " "
-
-        return f"{sep.join(words[0:-1])}{final_sep}{words[-1]}"
+            final_sep = default_sep
+    
+        # Add spacing to separators if needed
+        sep_str = f"{sep} " if sep_spaced else sep
+        final_sep_str = f"{final_sep} " if sep_spaced else final_sep
+    
+        # Add spacing to conjunction if needed
+        if conj_spaced:
+            conj_str = f" {conj} "
+        else:
+            conj_str = conj
+    
+        # Handle two words
+        if len(word_list) == 2:
+            return f"{word_list[0]}{conj_str}{word_list[1]}"
+    
+        # Handle three or more words
+        # Join all but the last word with sep
+        all_but_last = sep_str.join(word_list[:-1])
+    
+        # Add final separator, conjunction, and last word
+        result = f"{all_but_last}{final_sep_str}{conj_str}{word_list[-1]}"
+    
+        return result
