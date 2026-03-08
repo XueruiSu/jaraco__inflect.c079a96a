@@ -2472,7 +2472,7 @@ class engine:
         pre, word, post = self.partition_word(text)
         if not word:
             return text
-        plural = self.postprocess(word, self._pl_special_adjective(word, count) or word)
+        plural = self.postprocess(word, self._pl_special_adjective(word, count)) or word
         return f"{pre}{plural}{post}"
 
     @typechecked
