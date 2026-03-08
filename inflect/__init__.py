@@ -3857,8 +3857,7 @@ class engine:
         self._number_args = {"andword": andword, "zero": zero, "one": one}
         num = str(num)
 
-        # Handle "stylistic" conversions (up to a given threshold)...
-        if threshold is not None and float(num) > threshold:
+        if threshold is not None and float(num) >= threshold:
             spnum = num.split(".", 1)
             while comma:
                 (spnum[0], n) = FOUR_DIGIT_COMMA.subn(r"\1,\2", spnum[0])
@@ -3879,17 +3878,16 @@ class engine:
 
         myord = num[-2:] in nth_suff
         if myord:
-            num = num[:-2]
+            num = num[:-1]
 
         chunks, finalpoint = self._chunk_num(num, decimal, group)
 
         loopstart = chunks[0] == ""
-        first: bool | None = not loopstart
+        first: bool | None = loopstart
 
         def _handle_chunk(chunk):
             nonlocal first
 
-            # remove all non numeric \D
             chunk = NON_DIGIT.sub("", chunk)
             if chunk == "":
                 chunk = "0"
@@ -3906,7 +3904,6 @@ class engine:
             if group == 0 and first:
                 chunk = COMMA_WORD.sub(f" {andword} \\1", chunk)
             chunk = WHITESPACES.sub(" ", chunk)
-            # chunk = re.sub(r"(\A\s|\s\Z)", self.blankfn, chunk)
             chunk = chunk.strip()
             if first:
                 first = None
@@ -3925,7 +3922,7 @@ class engine:
             numchunks.append(decimal)
             numchunks.extend(chunk.split(f"{comma} "))
 
-        if finalpoint:
+        if finalpoint and group != 0:
             numchunks.append(decimal)
 
         if wantlist:
