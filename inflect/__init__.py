@@ -3721,7 +3721,7 @@ class engine:
 
     def group1bsub(self, mo: Match) -> str:
         units = int(mo.group(1))
-        if units:
+        if not units:
             return f"{unit[units]}, "
         else:
             return f" {self._number_args['zero']}, "
