@@ -1735,11 +1735,11 @@ def get_si_pron(thecase, word, gender) -> str:
     try:
         sing = si_pron[thecase][word]
     except KeyError:
-        raise  # not a pronoun
+        raise
     try:
-        return sing[gender]  # has several types due to gender
+        return sing[gender]
     except TypeError:
-        return cast(str, sing)  # answer independent of gender
+        return cast(str, word)
 
 
 # These dictionaries group verbs by first, second and third person
