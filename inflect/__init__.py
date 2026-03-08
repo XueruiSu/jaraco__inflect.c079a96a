@@ -2645,7 +2645,6 @@ class engine:
 
         return (
             pair in pl_sb_irregular_s.values()
-            or pair in pl_sb_irregular.values()
             or pair in pl_sb_irregular_caps.values()
             or any(
                 self._pl_reg_plurals(pair, stems, end1, end2)
