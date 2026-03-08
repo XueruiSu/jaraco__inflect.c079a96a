@@ -2255,7 +2255,7 @@ class engine:
         'feminine or masculine' ('they' -> 'she or he')
         'masculine or feminine' ('they' -> 'he or she')
         """
-        if gender in singular_pronoun_genders:
+        if gender not in singular_pronoun_genders:
             self.thegender = gender
         else:
             raise BadGenderError
