@@ -2386,7 +2386,7 @@ class engine:
             return "", "", ""
 
     @typechecked
-    def plural(self, text: Word, count: Optional[Union[str, int, Any]] = None) -> str:
+    def plural(self, text: Word, count: Optional[Union[str, int, Any]]=None) ->str:
         """
         Return the plural of text.
 
@@ -2401,12 +2401,36 @@ class engine:
         pre, word, post = self.partition_word(text)
         if not word:
             return text
-        plural = self.postprocess(
-            word,
-            self._pl_special_adjective(word, count)
-            or self._pl_special_verb(word, count)
-            or self._plnoun(word, count),
-        )
+    
+        # Try to get the actual count value
+        mycount = self.get_count(count)
+    
+        # If count is 1 (or equivalent singular forms), return original text
+        if mycount == 1:
+            return text
+    
+        # Try noun pluralization first
+        plural_result = self._plnoun(word, count)
+    
+        # If noun pluralization worked, use it
+        if plural_result:
+            plural = self.postprocess(word, plural_result)
+            return f"{pre}{plural}{post}"
+    
+        # Try verb pluralization
+        verb_result = self._pl_special_verb(word, count) or self._pl_general_verb(word, count)
+        if verb_result:
+            plural = self.postprocess(word, verb_result)
+            return f"{pre}{plural}{post}"
+    
+        # Try adjective pluralization
+        adj_result = self._pl_special_adjective(word, count)
+        if adj_result:
+            plural = self.postprocess(word, adj_result)
+            return f"{pre}{plural}{post}"
+    
+        # Default: use noun pluralization (which will add 's' as fallback)
+        plural = self.postprocess(word, self._plnoun(word, count))
         return f"{pre}{plural}{post}"
 
     @typechecked
