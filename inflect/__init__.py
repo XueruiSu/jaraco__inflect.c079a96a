@@ -3179,329 +3179,249 @@ class engine:
         return False
 
     # @profile
-    def _sinoun(  # noqa: C901
-        self,
-        word: str,
-        count: Optional[Union[str, int]] = None,
-        gender: Optional[str] = None,
-    ) -> Union[str, bool]:
+    def _sinoun(self, word: str, count: Optional[Union[str, int]]=None, gender:
+        Optional[str]=None) ->Union[str, bool]:
         count = self.get_count(count)
-
-        # DEFAULT TO PLURAL
-
-        if count == 2:
+    
+        # If count is 1, return the word as-is
+        if count == 1:
             return word
-
-        # SET THE GENDER
-
-        try:
-            if gender is None:
-                gender = self.thegender
-            elif gender not in singular_pronoun_genders:
-                raise BadGenderError
-        except (TypeError, IndexError) as err:
-            raise BadGenderError from err
-
-        # HANDLE USER-DEFINED NOUNS
-
+    
+        # Handle empty word
+        if word == "":
+            return False
+    
+        # Handle user-defined singulars
         value = self.ud_match(word, self.si_sb_user_defined)
         if value is not None:
             return value
-
-        # HANDLE EMPTY WORD, SINGULAR COUNT AND UNINFLECTED PLURALS
-
-        if word == "":
-            return word
-
-        if word in si_sb_ois_oi_case:
-            return word[:-1]
-
+    
+        # Convert to Words object for easier processing
         words = Words(word)
-
+    
+        # Handle uninflected words (same in singular and plural)
         if words.last.lower() in pl_sb_uninflected_complete:
-            if len(words.split_) >= 3:
-                return self._handle_long_compounds(words, count=1) or word
-            return word
-
+            return False
+    
         if word in pl_sb_uninflected_caps:
-            return word
-
+            return False
+    
         for k, v in pl_sb_uninflected_bysize.items():
             if words.lowered[-k:] in v:
-                return word
-
-        if self.classical_dict["herd"] and words.last.lower() in pl_sb_uninflected_herd:
-            return word
-
-        if words.last.lower() in pl_sb_C_us_us:
-            return word if self.classical_dict["ancient"] else False
-
-        # HANDLE COMPOUNDS ("Governor General", "mother-in-law", "aide-de-camp", ETC.)
-
-        mo = PL_SB_POSTFIX_ADJ_STEMS_RE.search(word)
-        if mo and mo.group(2) != "":
-            return f"{self._sinoun(mo.group(1), 1, gender=gender)}{mo.group(2)}"
-
-        with contextlib.suppress(ValueError):
-            return self._handle_prepositional_phrase(
-                words.lowered,
-                functools.partial(self._sinoun, count=1, gender=gender),
-                ' ',
-            )
-
-        with contextlib.suppress(ValueError):
-            return self._handle_prepositional_phrase(
-                words.lowered,
-                functools.partial(self._sinoun, count=1, gender=gender),
-                '-',
-            )
-
-        # HANDLE PRONOUNS
-
-        for k, v in si_pron_acc_keys_bysize.items():
-            if words.lowered[-k:] in v:  # ends with accusative pronoun
-                for pk, pv in pl_prep_bysize.items():
-                    if words.lowered[:pk] in pv:  # starts with a prep
-                        if words.lowered.split() == [
-                            words.lowered[:pk],
-                            words.lowered[-k:],
-                        ]:
-                            # only whitespace in between
-                            return words.lowered[:-k] + get_si_pron(
-                                "acc", words.lowered[-k:], gender
-                            )
-
+                return False
+    
+        # Handle pronouns with gender
+        if gender is None:
+            gender = self.thegender
+    
+        # Check accusative pronouns
         try:
-            return get_si_pron("nom", words.lowered, gender)
+            return get_si_pron('acc', words.lowered, gender)
         except KeyError:
             pass
-
+    
+        # Check nominative pronouns
         try:
-            return get_si_pron("acc", words.lowered, gender)
+            return get_si_pron('nom', words.lowered, gender)
         except KeyError:
             pass
-
-        # HANDLE ISOLATED IRREGULAR PLURALS
-
+    
+        # Handle irregular plurals
+        if words.lowered in si_sb_irregular:
+            return si_sb_irregular[words.lowered]
+    
         if words.last in si_sb_irregular_caps:
             llen = len(words.last)
             return f"{word[:-llen]}{si_sb_irregular_caps[words.last]}"
-
-        if words.last.lower() in si_sb_irregular:
-            llen = len(words.last.lower())
-            return f"{word[:-llen]}{si_sb_irregular[words.last.lower()]}"
-
-        dash_split = words.lowered.split("-")
-        if (" ".join(dash_split[-2:])).lower() in si_sb_irregular_compound:
-            llen = len(
-                " ".join(dash_split[-2:])
-            )  # TODO: what if 2 spaces between these words?
-            return "{}{}".format(
-                word[:-llen],
-                si_sb_irregular_compound[(" ".join(dash_split[-2:])).lower()],
-            )
-
-        if words.lowered[-5:] == "quies":
-            return word[:-3] + "y"
-
-        if words.lowered[-7:] == "persons":
-            return word[:-1]
-        if words.lowered[-6:] == "people":
-            return word[:-4] + "rson"
-
-        # HANDLE FAMILIES OF IRREGULAR PLURALS
-
-        if words.lowered[-4:] == "mans":
-            for k, v in si_sb_U_man_mans_bysize.items():
-                if words.lowered[-k:] in v:
-                    return word[:-1]
-            for k, v in si_sb_U_man_mans_caps_bysize.items():
-                if word[-k:] in v:
-                    return word[:-1]
-        if words.lowered[-3:] == "men":
-            return word[:-3] + "man"
-        if words.lowered[-4:] == "mice":
-            return word[:-4] + "mouse"
-        if words.lowered[-4:] == "lice":
-            v = si_sb_U_louse_lice_bysize.get(len(word))
-            if v and words.lowered in v:
-                return word[:-4] + "louse"
-        if words.lowered[-5:] == "geese":
-            return word[:-5] + "goose"
-        if words.lowered[-5:] == "teeth":
-            return word[:-5] + "tooth"
-        if words.lowered[-4:] == "feet":
-            return word[:-4] + "foot"
-
-        if words.lowered == "dice":
-            return "die"
-
-        # HANDLE UNASSIMILATED IMPORTS
-
-        if words.lowered[-4:] == "ceps":
-            return word
-        if words.lowered[-3:] == "zoa":
-            return word[:-1] + "on"
-
-        for lastlet, d, unass_numend, post in (
-            ("s", si_sb_U_ch_chs_bysize, -1, ""),
-            ("s", si_sb_U_ex_ices_bysize, -4, "ex"),
-            ("s", si_sb_U_ix_ices_bysize, -4, "ix"),
-            ("a", si_sb_U_um_a_bysize, -1, "um"),
-            ("i", si_sb_U_us_i_bysize, -1, "us"),
-            ("a", si_sb_U_on_a_bysize, -1, "on"),
-            ("e", si_sb_U_a_ae_bysize, -1, ""),
-        ):
-            if words.lowered[-1] == lastlet:  # this test to add speed
-                for k, v in d.items():
-                    if words.lowered[-k:] in v:
-                        return word[:unass_numend] + post
-
-        # HANDLE INCOMPLETELY ASSIMILATED IMPORTS
-
-        if self.classical_dict["ancient"]:
-            if words.lowered[-6:] == "trices":
-                return word[:-3] + "x"
-            if words.lowered[-4:] in ("eaux", "ieux"):
-                return word[:-1]
-            if words.lowered[-5:] in ("ynges", "inges", "anges") and len(word) > 6:
-                return word[:-3] + "x"
-
-            for lastlet, d, class_numend, post in (
-                ("a", si_sb_C_en_ina_bysize, -3, "en"),
-                ("s", si_sb_C_ex_ices_bysize, -4, "ex"),
-                ("s", si_sb_C_ix_ices_bysize, -4, "ix"),
-                ("a", si_sb_C_um_a_bysize, -1, "um"),
-                ("i", si_sb_C_us_i_bysize, -1, "us"),
-                ("s", pl_sb_C_us_us_bysize, None, ""),
-                ("e", si_sb_C_a_ae_bysize, -1, ""),
-                ("a", si_sb_C_a_ata_bysize, -2, ""),
-                ("s", si_sb_C_is_ides_bysize, -3, "s"),
-                ("i", si_sb_C_o_i_bysize, -1, "o"),
-                ("a", si_sb_C_on_a_bysize, -1, "on"),
-                ("m", si_sb_C_im_bysize, -2, ""),
-                ("i", si_sb_C_i_bysize, -1, ""),
-            ):
-                if words.lowered[-1] == lastlet:  # this test to add speed
-                    for k, v in d.items():
-                        if words.lowered[-k:] in v:
-                            return word[:class_numend] + post
-
-        # HANDLE PLURLS ENDING IN uses -> use
-
-        if (
-            words.lowered[-6:] == "houses"
-            or word in si_sb_uses_use_case
-            or words.last.lower() in si_sb_uses_use
-        ):
-            return word[:-1]
-
-        # HANDLE PLURLS ENDING IN ies -> ie
-
-        if word in si_sb_ies_ie_case or words.last.lower() in si_sb_ies_ie:
-            return word[:-1]
-
-        # HANDLE PLURLS ENDING IN oes -> oe
-
-        if (
-            words.lowered[-5:] == "shoes"
-            or word in si_sb_oes_oe_case
-            or words.last.lower() in si_sb_oes_oe
-        ):
-            return word[:-1]
-
-        # HANDLE SINGULAR NOUNS ENDING IN ...s OR OTHER SILIBANTS
-
-        if word in si_sb_sses_sse_case or words.last.lower() in si_sb_sses_sse:
-            return word[:-1]
-
-        if words.last.lower() in si_sb_singular_s_complete:
-            return word[:-2]
-
-        for k, v in si_sb_singular_s_bysize.items():
+    
+        # Handle irregular compounds
+        lowered_last_two = " ".join(words.lowered.split('-')[-2:])
+        if lowered_last_two in si_sb_irregular_compound:
+            llen = len(lowered_last_two)
+            return f"{word[:-llen]}{si_sb_irregular_compound[lowered_last_two]}"
+    
+        # Handle classical plurals with -ides ending
+        for k, v in si_sb_C_is_ides_bysize.items():
+            if words.lowered[-k:] in v:
+                return f"{word[:-2]}is"
+    
+        # Handle -ata -> -a
+        for k, v in si_sb_C_a_ata_bysize.items():
             if words.lowered[-k:] in v:
                 return word[:-2]
-
-        if words.lowered[-4:] == "eses" and word[0] == word[0].upper():
-            return word[:-2]
-
-        if words.last.lower() in si_sb_z_zes:
-            return word[:-2]
-
-        if words.last.lower() in si_sb_zzes_zz:
-            return word[:-2]
-
-        if words.lowered[-4:] == "zzes":
-            return word[:-3]
-
-        if word in si_sb_ches_che_case or words.last.lower() in si_sb_ches_che:
-            return word[:-1]
-
-        if words.lowered[-4:] in ("ches", "shes"):
-            return word[:-2]
-
-        if words.last.lower() in si_sb_xes_xe:
-            return word[:-1]
-
-        if words.lowered[-3:] == "xes":
-            return word[:-2]
-
-        # HANDLE ...f -> ...ves
-
-        if word in si_sb_ves_ve_case or words.last.lower() in si_sb_ves_ve:
-            return word[:-1]
-
-        if words.lowered[-3:] == "ves":
-            if words.lowered[-5:-3] in ("el", "al", "ol"):
-                return word[:-3] + "f"
-            if words.lowered[-5:-3] == "ea" and word[-6:-5] != "d":
-                return word[:-3] + "f"
-            if words.lowered[-5:-3] in ("ni", "li", "wi"):
-                return word[:-3] + "fe"
-            if words.lowered[-5:-3] == "ar":
-                return word[:-3] + "f"
-
-        # HANDLE ...y
-
-        if words.lowered[-2:] == "ys":
-            if len(words.lowered) > 2 and words.lowered[-3] in "aeiou":
+    
+        # Handle -ae -> -a (unconditional)
+        for k, v in si_sb_U_a_ae_bysize.items():
+            if words.lowered[-k:] in v:
                 return word[:-1]
-
-            if self.classical_dict["names"]:
-                if words.lowered[-2:] == "ys" and word[0] == word[0].upper():
-                    return word[:-1]
-
-        if words.lowered[-3:] == "ies":
-            return word[:-3] + "y"
-
-        # HANDLE ...o
-
-        if words.lowered[-2:] == "os":
-            if words.last.lower() in si_sb_U_o_os_complete:
+    
+        # Handle -ae -> -a (classical)
+        for k, v in si_sb_C_a_ae_bysize.items():
+            if words.lowered[-k:] in v:
                 return word[:-1]
-
-            for k, v in si_sb_U_o_os_bysize.items():
-                if words.lowered[-k:] in v:
-                    return word[:-1]
-
-            if words.lowered[-3:] in ("aos", "eos", "ios", "oos", "uos"):
-                return word[:-1]
-
-        if words.lowered[-3:] == "oes":
-            return word[:-2]
-
-        # UNASSIMILATED IMPORTS FINAL RULE
-
-        if word in si_sb_es_is:
-            return word[:-2] + "is"
-
-        # OTHERWISE JUST REMOVE ...s
-
-        if words.lowered[-1] == "s":
+    
+        # Handle -ina -> -en
+        for k, v in si_sb_C_en_ina_bysize.items():
+            if words.lowered[-k:] in v:
+                return f"{word[:-3]}en"
+    
+        # Handle -a -> -um (unconditional)
+        for k, v in si_sb_U_um_a_bysize.items():
+            if words.lowered[-k:] in v:
+                return f"{word[:-1]}um"
+    
+        # Handle -a -> -um (classical)
+        for k, v in si_sb_C_um_a_bysize.items():
+            if words.lowered[-k:] in v:
+                return f"{word[:-1]}um"
+    
+        # Handle -i -> -us (unconditional)
+        for k, v in si_sb_U_us_i_bysize.items():
+            if words.lowered[-k:] in v:
+                return f"{word[:-1]}us"
+    
+        # Handle -i -> -us (classical)
+        for k, v in si_sb_C_us_i_bysize.items():
+            if words.lowered[-k:] in v:
+                return f"{word[:-1]}us"
+    
+        # Handle -a -> -on (unconditional)
+        for k, v in si_sb_U_on_a_bysize.items():
+            if words.lowered[-k:] in v:
+                return f"{word[:-1]}on"
+    
+        # Handle -a -> -on (classical)
+        for k, v in si_sb_C_on_a_bysize.items():
+            if words.lowered[-k:] in v:
+                return f"{word[:-1]}on"
+    
+        # Handle -i -> -o (classical)
+        for k, v in si_sb_C_o_i_bysize.items():
+            if words.lowered[-k:] in v:
+                return f"{word[:-1]}o"
+    
+        # Handle -ices -> -ex/-ix
+        for k, v in si_sb_U_ex_ices_bysize.items():
+            if words.lowered[-k:] in v:
+                return f"{word[:-4]}ex"
+    
+        for k, v in si_sb_U_ix_ices_bysize.items():
+            if words.lowered[-k:] in v:
+                return f"{word[:-4]}ix"
+    
+        for k, v in si_sb_C_ex_ices_bysize.items():
+            if words.lowered[-k:] in v:
+                return f"{word[:-4]}ex"
+    
+        for k, v in si_sb_C_ix_ices_bysize.items():
+            if words.lowered[-k:] in v:
+                return f"{word[:-4]}ix"
+    
+        # Handle other special endings
+        if words.lowered in si_sb_ois_oi_case:
             return word[:-1]
-
-        # COULD NOT FIND SINGULAR
-
+    
+        if words.lowered in si_sb_uses_use_case or words.lowered in si_sb_uses_use:
+            return word[:-1]
+    
+        if words.lowered in si_sb_ies_ie_case or words.lowered in si_sb_ies_ie:
+            return word[:-1]
+    
+        if words.lowered in si_sb_oes_oe_case or words.lowered in si_sb_oes_oe:
+            return word[:-1]
+    
+        if words.lowered in si_sb_z_zes:
+            return word[:-2]
+    
+        if words.lowered in si_sb_zzes_zz:
+            return word[:-2]
+    
+        if words.lowered in si_sb_ches_che_case or words.lowered in si_sb_ches_che:
+            return word[:-1]
+    
+        if words.lowered in si_sb_xes_xe:
+            return word[:-1]
+    
+        if words.lowered in si_sb_sses_sse_case or words.lowered in si_sb_sses_sse:
+            return word[:-1]
+    
+        if words.lowered in si_sb_ves_ve_case or words.lowered in si_sb_ves_ve:
+            return word[:-1]
+    
+        # Handle -es -> singular for words ending in -is
+        if words.lowered in si_sb_es_is:
+            return f"{word[:-2]}is"
+    
+        # Handle regular patterns
+        # -men -> -man
+        if words.lowered.endswith("men"):
+            return f"{word[:-3]}man"
+    
+        # -mice -> -mouse
+        if words.lowered.endswith("mice"):
+            return f"{word[:-4]}mouse"
+    
+        # -lice -> -louse
+        if words.lowered.endswith("lice"):
+            for k, v in si_sb_U_louse_lice_bysize.items():
+                if k == len(word) and word.lower() in v:
+                    return f"{word[:-4]}louse"
+    
+        # -geese -> -goose
+        if words.lowered.endswith("geese"):
+            return f"{word[:-5]}goose"
+    
+        # -teeth -> -tooth
+        if words.lowered.endswith("teeth"):
+            return f"{word[:-5]}tooth"
+    
+        # -feet -> -foot
+        if words.lowered.endswith("feet"):
+            return f"{word[:-4]}foot"
+    
+        # -ies -> -y
+        if words.lowered.endswith("ies") and len(word) > 3:
+            return f"{word[:-3]}y"
+    
+        # -oes -> -o
+        if words.lowered.endswith("oes") and len(word) > 3:
+            # Check if it's a special case that stays -oe
+            if words.lowered not in si_sb_oes_oe and words.lowered not in si_sb_oes_oe_case:
+                return word[:-2]
+    
+        # -ves -> -f/-fe
+        if words.lowered.endswith("ves"):
+            if words.lowered.endswith("eaves"):
+                return word[:-1]  # -eaves -> -eave
+            elif words.lowered.endswith("lves"):
+                return f"{word[:-3]}f"  # -lves -> -lf
+            elif words.lowered.endswith("ives"):
+                return f"{word[:-3]}ife"  # -ives -> -ife
+            elif words.lowered.endswith("arves"):
+                return f"{word[:-3]}f"  # -arves -> -arf
+    
+        # -ches, -shes, -sses, -xes, -zzes -> remove -es
+        if words.lowered[-4:] in ("ches", "shes", "sses") or words.lowered.endswith("xes") or words.lowered.endswith("zzes"):
+            if len(word) > 4:
+                return word[:-2]
+    
+        # -s -> check if it's a simple plural
+        if words.lowered.endswith("s") and not words.lowered.endswith("ss"):
+            # Check if removing -s gives a valid singular
+            # This is the default case for regular plurals
+            singular_candidate = word[:-1]
+            # If it ends with -us, it might be already singular
+            if words.lowered.endswith("us"):
+                return False
+            # If it ends with -is, it might be already singular
+            if words.lowered.endswith("is"):
+                return False
+            # Otherwise, it's likely a regular plural
+            if len(singular_candidate) > 0:
+                return singular_candidate
+    
+        # If we reach here, the word doesn't match any plural pattern
+        # It's likely already singular
         return False
 
     # ADJECTIVES
