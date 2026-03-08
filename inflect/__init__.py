@@ -2127,14 +2127,11 @@ class engine:
         return 1
 
     @typechecked
-    def defadj(self, singular: Optional[Word], plural: Optional[Word]) -> int:
-        """
-        Set the adjective plural of singular to plural.
-
-        """
+    def defnoun(self, singular: Optional[Word], plural: Optional[Word]) -> int:
         self.checkpat(singular)
         self.checkpatplural(plural)
-        self.pl_adj_user_defined.extend((singular, plural))
+        self.pl_sb_user_defined.extend((singular, plural))
+        self.si_sb_user_defined.extend((plural, singular))
         return 1
 
     @typechecked
