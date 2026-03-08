@@ -2694,7 +2694,7 @@ class engine:
 
         # DEFAULT TO PLURAL
 
-        if count == 1:
+        if count != 1:
             return word
 
         # HANDLE USER-DEFINED NOUNS
@@ -2729,7 +2729,7 @@ class engine:
 
         mo = PL_SB_POSTFIX_ADJ_STEMS_RE.search(word)
         if mo and mo.group(2) != "":
-            return f"{self._plnoun(mo.group(1), 2)}{mo.group(2)}"
+            return f"{self._plnoun(mo.group(1), 1)}{mo.group(2)}"
 
         if " a " in word.lowered or "-a-" in word.lowered:
             mo = PL_SB_PREP_DUAL_COMPOUND_RE.search(word)
@@ -2814,9 +2814,9 @@ class engine:
 
         if word.lowered[-6:] == "person":
             if self.classical_dict["persons"]:
-                return f"{word}s"
-            else:
                 return f"{word[:-4]}ople"
+            else:
+                return f"{word}s"
 
         # HANDLE FAMILIES OF IRREGULAR PLURALS
 
@@ -2827,7 +2827,7 @@ class engine:
             for k, v in pl_sb_U_man_mans_caps_bysize.items():
                 if word[-k:] in v:
                     return f"{word}s"
-            return f"{word[:-3]}men"
+            return f"{word[:-2]}men"
         if word.lowered[-5:] == "mouse":
             return f"{word[:-5]}mice"
         if word.lowered[-5:] == "louse":
@@ -2948,7 +2948,7 @@ class engine:
         # HANDLE ...y
 
         if word.lowered[-1] == "y":
-            if word.lowered[-2:-1] in "aeiou" or len(word) == 1:
+            if word.lowered[-2:-1] not in "aeiou" or len(word) == 1:
                 return f"{word}s"
 
             if self.classical_dict["names"]:
