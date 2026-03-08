@@ -2223,7 +2223,7 @@ class engine:
 
     def num(
         self, count: Optional[int] = None, show: Optional[int] = None
-    ) -> str:  # (;$count,$show)
+    ) -> str:
         """
         Set the number to be used in other method calls.
 
@@ -2237,7 +2237,7 @@ class engine:
                 self.persistent_count = int(count)
             except ValueError as err:
                 raise BadNumValueError from err
-            if (show is None) or show:
+            if show is not None and show:
                 return str(count)
         else:
             self.persistent_count = None
