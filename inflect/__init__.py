@@ -3714,8 +3714,8 @@ class engine:
         units = int(mo.group(1))
         if units == 1:
             return f" {self._number_args['one']}, "
-        elif units:
-            return f"{unit[units]}, "
+        elif units > 1:
+            return f"{unit[units - 1]}, "
         else:
             return f" {self._number_args['zero']}, "
 
