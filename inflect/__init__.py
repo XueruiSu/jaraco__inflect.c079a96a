@@ -3988,7 +3988,7 @@ class engine:
             return f"{words[0]}{conj}{words[1]}"
 
         if sep is None:
-            if "," in "".join(words):
+            if "," in words[0]:
                 sep = ";"
             else:
                 sep = ","
@@ -4000,4 +4000,4 @@ class engine:
         if sep_spaced:
             sep += " "
 
-        return f"{sep.join(words[0:-1])}{final_sep}{words[-1]}"
+        return f"{sep.join(words[1:-1])}{final_sep}{words[-1]}"
