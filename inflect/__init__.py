@@ -3887,29 +3887,13 @@ class engine:
         first: bool | None = not loopstart
 
         def _handle_chunk(chunk):
+            """TODO: Implement this function"""
             nonlocal first
-
-            # remove all non numeric \D
-            chunk = NON_DIGIT.sub("", chunk)
-            if chunk == "":
-                chunk = "0"
-
-            if group == 0 and not first:
-                chunk = self.enword(chunk, 1)
-            else:
-                chunk = self.enword(chunk, group)
-
-            if chunk[-2:] == ", ":
-                chunk = chunk[:-2]
-            chunk = WHITESPACES_COMMA.sub(",", chunk)
-
-            if group == 0 and first:
-                chunk = COMMA_WORD.sub(f" {andword} \\1", chunk)
-            chunk = WHITESPACES.sub(" ", chunk)
-            # chunk = re.sub(r"(\A\s|\s\Z)", self.blankfn, chunk)
-            chunk = chunk.strip()
+            chunk = chunk.lstrip().lstrip('0') or zero
+            chunk = self.enword(chunk, group)
             if first:
-                first = None
+                first = 0
+            chunk = chunk.rstrip(f"{comma} ")
             return chunk
 
         chunks[loopstart:] = map(_handle_chunk, chunks[loopstart:])
