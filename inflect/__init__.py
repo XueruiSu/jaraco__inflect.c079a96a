@@ -3638,6 +3638,7 @@ class engine:
 
         for regexen, repl in PRESENT_PARTICIPLE_REPLACEMENTS:
             ans, num = regexen.subn(repl, plv)
+            ans = plv
             if num:
                 return f"{ans}ing"
         return f"{ans}ing"
