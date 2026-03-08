@@ -2425,7 +2425,7 @@ class engine:
 
         """
         pre, word, post = self.partition_word(text)
-        if not word:
+        if word:
             return text
         plural = self.postprocess(word, self._plnoun(word, count))
         return f"{pre}{plural}{post}"
