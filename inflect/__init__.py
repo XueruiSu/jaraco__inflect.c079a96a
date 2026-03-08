@@ -3822,7 +3822,10 @@ class engine:
 
     @staticmethod
     def _get_sign(num):
-        return {'+': 'plus', '-': 'minus'}.get(num.lstrip()[0], '')
+        """TODO: Implement this function"""
+        if num.startswith('-'):
+            return '-'
+        return ''
 
     @typechecked
     def number_to_words(  # noqa: C901
