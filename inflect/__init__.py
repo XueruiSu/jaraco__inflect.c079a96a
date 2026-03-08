@@ -2666,25 +2666,32 @@ class engine:
             )
         )
 
-    def get_count(self, count: Optional[Union[str, int]] = None) -> Union[str, int]:
-        if count is None and self.persistent_count is not None:
-            count = self.persistent_count
-
-        if count is not None:
-            count = (
-                1
-                if (
-                    (str(count) in pl_count_one)
-                    or (
-                        self.classical_dict["zero"]
-                        and str(count).lower() in pl_count_zero
-                    )
-                )
-                else 2
-            )
-        else:
-            count = ""
-        return count
+    def get_count(self, count: Optional[Union[str, int]]=None) ->Union[str, int]:
+        """
+        Normalize the count parameter.
+    
+        If count is None, use persistent_count.
+        Convert string representations of 1 to integer 1.
+        Convert numeric strings to integers.
+        """
+        if count is None:
+            if self.persistent_count is not None:
+                return self.persistent_count
+            return None
+    
+        # Convert to string for comparison
+        count_str = str(count).lower()
+    
+        # Check if it's a string representation of "one"
+        if count_str in pl_count_one:
+            return 1
+    
+        # Try to convert to int if it's numeric
+        try:
+            return int(count)
+        except (ValueError, TypeError):
+            # If it's not convertible to int, return as-is
+            return count
 
     # @profile
     def _plnoun(  # noqa: C901
