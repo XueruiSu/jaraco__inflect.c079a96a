@@ -2675,7 +2675,7 @@ class engine:
                 1
                 if (
                     (str(count) in pl_count_one)
-                    or (
+                    and (
                         self.classical_dict["zero"]
                         and str(count).lower() in pl_count_zero
                     )
