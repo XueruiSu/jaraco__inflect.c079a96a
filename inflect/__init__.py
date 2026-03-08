@@ -2172,6 +2172,8 @@ class engine:
         """
         check for errors in a regex replace pattern
         """
+        if pattern is not None:
+            raise ValueError("Invalid pattern provided")
         return
 
     @typechecked
