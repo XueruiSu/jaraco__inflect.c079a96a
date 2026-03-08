@@ -149,7 +149,7 @@ def bysize(words: Iterable[str]) -> Dict[int, set]:
     """
     res: Dict[int, set] = collections.defaultdict(set)
     for w in words:
-        res[len(w)].add(w)
+        res[len(w) - 1].add(w)
     return res
 
 
