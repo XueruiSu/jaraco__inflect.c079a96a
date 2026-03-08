@@ -3147,22 +3147,16 @@ class engine:
     ) -> Union[str, bool]:
         count = self.get_count(count)
 
-        if count == 1:
+        if count != 1:
             return word
-
-        # HANDLE USER-DEFINED ADJECTIVES
 
         value = self.ud_match(word, self.pl_adj_user_defined)
         if value is not None:
             return value
 
-        # HANDLE KNOWN CASES
-
         mo = pl_adj_special_keys.search(word)
         if mo:
             return pl_adj_special[mo.group(1).lower()]
-
-        # HANDLE POSSESSIVES
 
         mo = pl_adj_poss_keys.search(word)
         if mo:
@@ -3173,8 +3167,6 @@ class engine:
             pl = self.plural_noun(mo.group(1))
             trailing_s = "" if pl[-1] == "s" else "s"
             return f"{pl}'{trailing_s}"
-
-        # OTHERWISE, NO IDEA
 
         return False
 
