@@ -2144,7 +2144,7 @@ class engine:
 
         """
         self.checkpat(pattern)
-        self.A_a_user_defined.extend((pattern, "a"))
+        self.A_a_user_defined.append([(pattern, "a")])
         return 1
 
     @typechecked
