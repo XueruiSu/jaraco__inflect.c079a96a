@@ -2264,17 +2264,30 @@ class engine:
         """
         Return the value of the ast object.
         """
+        # Handle ast.Constant (Python 3.8+)
         if isinstance(obj, ast.Constant):
             return obj.value
-        elif isinstance(obj, ast.List):
-            return [self._get_value_from_ast(e) for e in obj.elts]
-        elif isinstance(obj, ast.Tuple):
-            return tuple([self._get_value_from_ast(e) for e in obj.elts])
-
-        # Probably passed a variable name.
-        # Or passed a single word without wrapping it in quotes as an argument
-        # ex: p.inflect("I plural(see)") instead of p.inflect("I plural('see')")
-        raise NameError(f"name '{obj.id}' is not defined")
+    
+        # Handle older AST node types (Python < 3.8)
+        if isinstance(obj, ast.Num):
+            return obj.n
+    
+        if isinstance(obj, ast.Str):
+            return obj.s
+    
+        # Handle ast.NameConstant (Python 3.6-3.7) for True, False, None
+        if hasattr(ast, 'NameConstant') and isinstance(obj, ast.NameConstant):
+            return obj.value
+    
+        # Handle ast.Name - could be a constant like True, False, None
+        if isinstance(obj, ast.Name):
+            if obj.id in string_to_constant:
+                return string_to_constant[obj.id]
+            # If not a known constant, return the name as a string
+            return obj.id
+    
+        # For other cases, try to return a string representation
+        return ast.literal_eval(obj)
 
     def _string_to_substitute(
         self, mo: Match, methods_dict: Dict[str, Callable]
