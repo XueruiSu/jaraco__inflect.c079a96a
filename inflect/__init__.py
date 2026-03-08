@@ -2595,25 +2595,36 @@ class engine:
         return False
 
     def _plequal(self, word1: str, word2: str, pl) -> Union[str, bool]:
-        classval = self.classical_dict.copy()
-        for dictionary in (all_classical, no_classical):
-            self.classical_dict = dictionary.copy()
-            if word1 == word2:
-                return "eq"
-            if word1 == pl(word2):
-                return "p:s"
-            if pl(word1) == word2:
-                return "s:p"
-        self.classical_dict = classval.copy()
-
-        if pl == self.plural or pl == self.plural_noun:
-            if self._pl_check_plurals_N(word1, word2):
-                return "p:p"
-            if self._pl_check_plurals_N(word2, word1):
-                return "p:p"
-        if pl == self.plural or pl == self.plural_adj:
-            if self._pl_check_plurals_adj(word1, word2):
-                return "p:p"
+        """
+        Compare word1 and word2 for equality regardless of plurality.
+    
+        Returns:
+            'eq' - the strings are equal
+            'p:s' - word1 is the plural of word2
+            's:p' - word2 is the plural of word1
+            'p:p' - word1 and word2 are two different plural forms of the one word
+            False - otherwise
+        """
+        # Check if words are equal (case-insensitive)
+        if word1.lower() == word2.lower():
+            return 'eq'
+    
+        # Get plurals of both words
+        pl_word1 = pl(word1, 2)
+        pl_word2 = pl(word2, 2)
+    
+        # Check if word2 is the plural of word1
+        if pl_word1.lower() == word2.lower():
+            return 's:p'
+    
+        # Check if word1 is the plural of word2
+        if pl_word2.lower() == word1.lower():
+            return 'p:s'
+    
+        # Check if both are different plural forms of the same word
+        if pl_word1.lower() == pl_word2.lower():
+            return 'p:p'
+    
         return False
 
     def _pl_reg_plurals(self, pair: str, stems: str, end1: str, end2: str) -> bool:
