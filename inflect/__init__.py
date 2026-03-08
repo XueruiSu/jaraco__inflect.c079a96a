@@ -3655,28 +3655,48 @@ class engine:
         >>> ordinal('one')
         'first'
         """
-        if DIGIT.match(str(num)):
-            if isinstance(num, (float, int)) and int(num) == num:
-                n = int(num)
+        # Convert to string for processing
+        num_str = str(num)
+    
+        # Check if it's a numeric string (possibly with leading/trailing whitespace or sign)
+        try:
+            # Try to convert to int/float to see if it's numeric
+            numeric_val = float(num_str)
+            # If successful, handle as number
+        
+            # For numeric input, return number + ordinal suffix
+            num_str = num_str.strip()
+        
+            # Handle negative numbers - strip the sign for processing
+            if num_str.startswith('-') or num_str.startswith('+'):
+                sign = num_str[0]
+                num_str = num_str[1:].strip()
             else:
-                if "." in str(num):
-                    try:
-                        # numbers after decimal,
-                        # so only need last one for ordinal
-                        n = int(str(num)[-1])
-
-                    except ValueError:
-                        # ends with '.', so need to use whole string
-                        n = int(str(num)[:-1])
-                else:
-                    n = int(num)  # type: ignore[arg-type]
-            try:
-                post = nth[n % 100]
-            except KeyError:
-                post = nth[n % 10]
-            return f"{num}{post}"
-        else:
-            return self._sub_ord(num)
+                sign = ''
+        
+            # Remove decimal part if present (ordinals are for integers)
+            if '.' in num_str:
+                num_str = num_str.split('.')[0]
+        
+            # Convert to integer
+            num_int = int(num_str)
+        
+            # Get the appropriate suffix
+            # Special cases for 11, 12, 13
+            last_two = abs(num_int) % 100
+            if last_two in nth:
+                suffix = nth[last_two]
+            else:
+                # Use last digit
+                last_digit = abs(num_int) % 10
+                suffix = nth.get(last_digit, 'th')
+        
+            return f"{sign}{num_str}{suffix}"
+        
+        except ValueError:
+            # Not a numeric value, treat as word
+            # Use the _sub_ord helper method to convert word to ordinal
+            return self._sub_ord(num_str)
 
     def millfn(self, ind: int = 0) -> str:
         if ind > len(mill) - 1:
