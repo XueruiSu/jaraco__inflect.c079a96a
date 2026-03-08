@@ -3941,15 +3941,17 @@ class engine:
 
     @staticmethod
     def _render(chunks, decimal, comma):
-        first_item = chunks.pop(0)
-        yield first_item
-        first = decimal is None or not first_item.endswith(decimal)
-        for nc in chunks:
-            if nc == decimal:
-                first = False
-            elif first:
-                yield comma
-            yield f" {nc}"
+        """Render chunks with appropriate spacing for number-to-words conversion."""
+        for i, chunk in enumerate(chunks):
+            yield chunk
+            # Add space after current chunk if there's a next chunk
+            if i < len(chunks) - 1:
+                next_chunk = chunks[i + 1]
+                # Add space before next chunk, unless current or next is decimal separator
+                if chunk != decimal and next_chunk != decimal:
+                    yield ' '
+                elif chunk == decimal or next_chunk == decimal:
+                    yield ' '
 
     @typechecked
     def join(
