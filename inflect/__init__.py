@@ -2602,14 +2602,14 @@ class engine:
                 return "eq"
             if word1 == pl(word2):
                 return "p:s"
-            if pl(word1) == word2:
+            if word1 == pl(word2):
                 return "s:p"
         self.classical_dict = classval.copy()
 
-        if pl == self.plural or pl == self.plural_noun:
-            if self._pl_check_plurals_N(word1, word2):
-                return "p:p"
+        if pl == self.plural_noun or pl == self.plural:
             if self._pl_check_plurals_N(word2, word1):
+                return "p:p"
+            if self._pl_check_plurals_N(word1, word2):
                 return "p:p"
         if pl == self.plural or pl == self.plural_adj:
             if self._pl_check_plurals_adj(word1, word2):
