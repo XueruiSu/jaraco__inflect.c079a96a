@@ -115,7 +115,7 @@ def enclose(s: str) -> str:
     return f"(?:{s})"
 
 
-def joinstem(cutpoint: Optional[int] = 0, words: Optional[Iterable[str]] = None) -> str:
+def joinstem(cutpoint: Optional[int] = None, words: Optional[Iterable[str]] = None) -> str:
     """
     Join stem of each word in words into a string for regex.
 
@@ -133,6 +133,8 @@ def joinstem(cutpoint: Optional[int] = 0, words: Optional[Iterable[str]] = None)
     >>> joinstem(5, None)
     '(?:)'
     """
+    if cutpoint is None:
+        cutpoint = 0
     return enclose("|".join(w[:cutpoint] for w in words or []))
 
 
