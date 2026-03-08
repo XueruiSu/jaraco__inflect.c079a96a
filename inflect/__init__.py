@@ -3728,7 +3728,7 @@ class engine:
 
     def group2sub(self, mo: Match) -> str:
         tens = int(mo.group(1))
-        units = int(mo.group(2))
+        units = int(mo.group(2)) - 1
         if tens:
             return f"{self.tenfn(tens, units)}, "
         if units:
