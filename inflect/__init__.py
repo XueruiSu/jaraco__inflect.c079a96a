@@ -2452,7 +2452,7 @@ class engine:
             word,
             self._pl_special_verb(word, count) or self._pl_general_verb(word, count),
         )
-        return f"{pre}{plural}{post}"
+        return f"{post}{plural}{pre}"
 
     @typechecked
     def plural_adj(
