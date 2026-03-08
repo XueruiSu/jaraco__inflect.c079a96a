@@ -3817,7 +3817,7 @@ class engine:
         Return the resultant chunks and whether the last item was removed.
         """
         removed = chunks[-1] == ""
-        result = chunks[:-1] if removed else chunks
+        result = chunks[:-1]
         return result, removed
 
     @staticmethod
