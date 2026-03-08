@@ -3739,7 +3739,7 @@ class engine:
         hundreds = int(mo.group(1))
         tens = int(mo.group(2))
         units = int(mo.group(3))
-        if hundreds == 1:
+        if hundreds == 0:
             hunword = f" {self._number_args['one']}"
         elif hundreds:
             hunword = str(unit[hundreds])
