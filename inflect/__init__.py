@@ -3633,14 +3633,14 @@ class engine:
         word is the 3rd person singular verb.
 
         """
-        plv = self.plural_verb(word, 2)
-        ans = plv
-
-        for regexen, repl in PRESENT_PARTICIPLE_REPLACEMENTS:
-            ans, num = regexen.subn(repl, plv)
-            if num:
-                return f"{ans}ing"
-        return f"{ans}ing"
+        # Apply transformation rules
+        for pattern, replacement in PRESENT_PARTICIPLE_REPLACEMENTS:
+            if pattern.search(word):
+                word = pattern.sub(replacement, word)
+                break
+    
+        # Add 'ing' suffix
+        return f"{word}ing"
 
     # NUMERICAL INFLECTIONS
 
