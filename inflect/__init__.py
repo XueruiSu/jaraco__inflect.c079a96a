@@ -3801,13 +3801,70 @@ class engine:
         return new + "th" * (new == val)
 
     @classmethod
+    @classmethod
     def _chunk_num(cls, num, decimal, group):
+        """
+        Split a number into chunks based on the grouping parameter.
+    
+        Returns (chunks, finalpoint) where:
+        - chunks is a list of number parts
+        - finalpoint is True if the number ends with a decimal point
+        """
+        # Remove leading/trailing whitespace and get sign
+        num = num.strip().lstrip('+-')
+    
+        # Check if ends with decimal point
+        finalpoint = False
+        if decimal and num.endswith(str(decimal)):
+            finalpoint = True
+            num = num[:-len(str(decimal))]
+    
+        # Split on decimal point
         if decimal:
-            max_split = -1 if group != 0 else 1
-            chunks = num.split(".", max_split)
+            parts = num.split('.')
         else:
-            chunks = [num]
-        return cls._remove_last_blank(chunks)
+            parts = [num]
+    
+        chunks = []
+    
+        # Process integer part
+        if parts:
+            integer_part = parts[0]
+        
+            if group == 0:
+                # No grouping
+                chunks.append(integer_part)
+            elif group == 1:
+                # Group into singles
+                chunks.append(integer_part)
+            elif group == 2:
+                # Group into pairs from right
+                integer_part = integer_part.lstrip('0') or '0'
+                if len(integer_part) % 2 == 1:
+                    chunks.append('')  # Add empty first chunk for odd length
+                for i in range(0, len(integer_part), 2):
+                    if i == 0 and len(integer_part) % 2 == 1:
+                        chunks.append(integer_part[0])
+                    else:
+                        start = i if len(integer_part) % 2 == 0 else i - 1
+                        chunks.append(integer_part[start:start+2])
+            elif group == 3:
+                # Group into triples from right (standard thousands grouping)
+                integer_part = integer_part.lstrip('0') or '0'
+                remainder = len(integer_part) % 3
+                if remainder:
+                    chunks.append(integer_part[:remainder])
+                for i in range(remainder, len(integer_part), 3):
+                    chunks.append(integer_part[i:i+3])
+    
+        # Process decimal part if exists
+        if len(parts) > 1:
+            decimal_part = parts[1]
+            # Add each decimal digit as separate chunk
+            for digit in decimal_part:
+                chunks.append(digit)
+    
+        return chunks, finalpoint
 
     @staticmethod
     def _remove_last_blank(chunks):
