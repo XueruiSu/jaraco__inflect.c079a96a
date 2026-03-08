@@ -3825,18 +3825,10 @@ class engine:
         return {'+': 'plus', '-': 'minus'}.get(num.lstrip()[0], '')
 
     @typechecked
-    def number_to_words(  # noqa: C901
-        self,
-        num: Union[Number, Word],
-        wantlist: bool = False,
-        group: int = 0,
-        comma: Union[Falsish, str] = ",",
-        andword: str = "and",
-        zero: str = "zero",
-        one: str = "one",
-        decimal: Union[Falsish, str] = "point",
-        threshold: Optional[int] = None,
-    ) -> Union[str, List[str]]:
+    def number_to_words(self, num: Union[Number, Word], wantlist: bool=False,
+        group: int=0, comma: Union[Falsish, str]=',', andword: str='and', zero:
+        str='zero', one: str='one', decimal: Union[Falsish, str]='point',
+        threshold: Optional[int]=None) ->Union[str, List[str]]:
         """
         Return a number in words.
 
@@ -3854,90 +3846,81 @@ class engine:
 
         parameters not remembered from last call. Departure from Perl version.
         """
-        self._number_args = {"andword": andword, "zero": zero, "one": one}
-        num = str(num)
-
-        # Handle "stylistic" conversions (up to a given threshold)...
-        if threshold is not None and float(num) > threshold:
-            spnum = num.split(".", 1)
-            while comma:
-                (spnum[0], n) = FOUR_DIGIT_COMMA.subn(r"\1,\2", spnum[0])
-                if n == 0:
-                    break
+        # Store parameters for use by helper methods
+        self._number_args = {
+            'andword': andword,
+            'zero': zero,
+            'one': one,
+        }
+    
+        # Convert to string for processing
+        num_str = str(num)
+    
+        # Check threshold
+        if threshold is not None:
             try:
-                return f"{spnum[0]}.{spnum[1]}"
-            except IndexError:
-                return str(spnum[0])
-
-        if group < 0 or group > 3:
-            raise BadChunkingOptionError
-
-        sign = self._get_sign(num)
-
-        if num in nth_suff:
-            num = zero
-
-        myord = num[-2:] in nth_suff
-        if myord:
-            num = num[:-2]
-
-        chunks, finalpoint = self._chunk_num(num, decimal, group)
-
-        loopstart = chunks[0] == ""
-        first: bool | None = not loopstart
-
-        def _handle_chunk(chunk):
-            nonlocal first
-
-            # remove all non numeric \D
-            chunk = NON_DIGIT.sub("", chunk)
-            if chunk == "":
-                chunk = "0"
-
-            if group == 0 and not first:
-                chunk = self.enword(chunk, 1)
+                num_val = float(num_str)
+                if abs(num_val) > threshold:
+                    return num_str
+            except (ValueError, TypeError):
+                pass
+    
+        # Get sign
+        sign = self._get_sign(num_str)
+        num_str = num_str.lstrip().lstrip('+-')
+    
+        # Handle empty or zero
+        if not num_str or num_str == '0':
+            return zero
+    
+        # Chunk the number
+        chunks, had_blank = self._chunk_num(num_str, decimal, group)
+    
+        # Process each chunk
+        result_chunks = []
+    
+        for i, chunk in enumerate(chunks):
+            if i == 0:
+                # First chunk (integer part)
+                word_chunk = self.enword(chunk, group)
+            elif chunk == '.':
+                # Decimal point
+                if decimal:
+                    result_chunks.append(str(decimal))
+                continue
             else:
-                chunk = self.enword(chunk, group)
-
-            if chunk[-2:] == ", ":
-                chunk = chunk[:-2]
-            chunk = WHITESPACES_COMMA.sub(",", chunk)
-
-            if group == 0 and first:
-                chunk = COMMA_WORD.sub(f" {andword} \\1", chunk)
-            chunk = WHITESPACES.sub(" ", chunk)
-            # chunk = re.sub(r"(\A\s|\s\Z)", self.blankfn, chunk)
-            chunk = chunk.strip()
-            if first:
-                first = None
-            return chunk
-
-        chunks[loopstart:] = map(_handle_chunk, chunks[loopstart:])
-
-        numchunks = []
-        if first != 0:
-            numchunks = chunks[0].split(f"{comma} ")
-
-        if myord and numchunks:
-            numchunks[-1] = self._sub_ord(numchunks[-1])
-
-        for chunk in chunks[1:]:
-            numchunks.append(decimal)
-            numchunks.extend(chunk.split(f"{comma} "))
-
-        if finalpoint:
-            numchunks.append(decimal)
-
+                # After decimal point
+                if group == 0:
+                    # Individual digits
+                    digit_words = [unit[int(d)] if d.isdigit() else d for d in chunk]
+                    word_chunk = ' '.join(digit_words)
+                else:
+                    word_chunk = self.enword(chunk, group)
+        
+            # Clean up the chunk
+            word_chunk = word_chunk.rstrip(', ')
+            if word_chunk:
+                result_chunks.append(word_chunk)
+    
+        # Add sign if present
+        if sign:
+            result_chunks.insert(0, sign)
+    
+        # Handle wantlist
         if wantlist:
-            return [sign] * bool(sign) + numchunks
-
-        signout = f"{sign} " if sign else ""
-        valout = (
-            ', '.join(numchunks)
-            if group
-            else ''.join(self._render(numchunks, decimal, comma))
-        )
-        return signout + valout
+            return result_chunks
+    
+        # Render with proper separators
+        if len(result_chunks) == 0:
+            return zero
+    
+        if len(result_chunks) == 1:
+            return result_chunks[0]
+    
+        # Use _render to combine chunks
+        rendered = ''.join(self._render(result_chunks[:], decimal, comma if comma else ''))
+    
+        return rendered.strip()
 
     @staticmethod
     def _render(chunks, decimal, comma):
