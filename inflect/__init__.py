@@ -2654,17 +2654,38 @@ class engine:
         )
 
     def _pl_check_plurals_adj(self, word1: str, word2: str) -> bool:
-        word1a = word1[: word1.rfind("'")] if word1.endswith(("'s", "'")) else ""
-        word2a = word2[: word2.rfind("'")] if word2.endswith(("'s", "'")) else ""
-
-        return (
-            bool(word1a)
-            and bool(word2a)
-            and (
-                self._pl_check_plurals_N(word1a, word2a)
-                or self._pl_check_plurals_N(word2a, word1a)
-            )
-        )
+        """
+        Check if word1 and word2 are two different plural forms of the same adjective.
+        """
+        words = map(Words, (word1, word2))
+        word1_lower = word1.lower()
+        word2_lower = word2.lower()
+        pair = "|".join([word1_lower, word2_lower])
+    
+        # Check for special adjective cases where both map to the same plural
+        # e.g., "a" and "an" both -> "some"
+        for sing, plur in pl_adj_special.items():
+            # Check if both words map to the same plural
+            if (word1_lower == sing or word1_lower == plur) and \
+               (word2_lower == sing or word2_lower == plur):
+                if word1_lower != word2_lower:
+                    return True
+    
+        # Check demonstratives: this/these and that/those
+        if pair in ("this|these", "these|this", "that|those", "those|that"):
+            return True
+    
+        # Check possessives that map to the same plural
+        # e.g., "his", "her", "its" all -> "their"
+        for sing, plur in pl_adj_poss.items():
+            if plur == word1_lower or plur == word2_lower:
+                # Check if the other word is a singular that maps to this plural
+                other = word2_lower if plur == word1_lower else word1_lower
+                if other in pl_adj_poss and pl_adj_poss[other] == plur:
+                    if word1_lower != word2_lower:
+                        return True
+    
+        return False
 
     def get_count(self, count: Optional[Union[str, int]] = None) -> Union[str, int]:
         if count is None and self.persistent_count is not None:
