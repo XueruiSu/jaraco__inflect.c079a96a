@@ -2138,13 +2138,14 @@ class engine:
         return 1
 
     @typechecked
-    def defa(self, pattern: Optional[Word]) -> int:
+    @typechecked
+    def defan(self, pattern: Optional[Word]) -> int:
         """
-        Define the indefinite article as 'a' for words matching pattern.
+        Define the indefinite article as 'an' for words matching pattern.
 
         """
         self.checkpat(pattern)
-        self.A_a_user_defined.extend((pattern, "a"))
+        self.A_a_user_defined.extend((pattern, "an"))
         return 1
 
     @typechecked
