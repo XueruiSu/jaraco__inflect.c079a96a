@@ -3699,15 +3699,40 @@ class engine:
         return f"{teen[units]}{mill[mindex]}"
 
     def hundfn(self, hundreds: int, tens: int, units: int, mindex: int) -> str:
-        if hundreds:
-            andword = f" {self._number_args['andword']} " if tens or units else ""
-            # use unit not unitfn as simpler
-            return (
-                f"{unit[hundreds]} hundred{andword}"
-                f"{self.tenfn(tens, units)}{self.millfn(mindex)}, "
-            )
-        if tens or units:
-            return f"{self.tenfn(tens, units)}{self.millfn(mindex)}, "
+        if hundreds == 1:
+            hunword = f"{self._number_args['one']} hundred"
+        elif hundreds:
+            hunword = f"{unit[hundreds]} hundred"
+        else:
+            hunword = ""
+    
+        if tens:
+            tenword = self.tenfn(tens, units, 0)
+        elif units:
+            tenword = self.unitfn(units, 0)
+        else:
+            tenword = ""
+    
+        # Combine parts
+        if hunword and tenword:
+            result = f"{hunword} {self._number_args['andword']} {tenword}"
+        elif hunword:
+            result = hunword
+        elif tenword:
+            result = tenword
+        else:
+            result = ""
+    
+        # Add mill suffix if we have a result and mindex > 0
+        if result and mindex > 0:
+            result = f"{result}{self.millfn(mindex)}"
+        elif not result and mindex > 0:
+            # If no hundreds, tens, or units but we have a mill index, return empty
+            return ""
+    
+        # Add comma and space for concatenation (unless result is empty)
+        if result:
+            return f"{result}, "
         return ""
 
     def group1sub(self, mo: Match) -> str:
